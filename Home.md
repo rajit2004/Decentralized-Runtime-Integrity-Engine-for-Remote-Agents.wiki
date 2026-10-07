@@ -25,7 +25,7 @@ Open http://localhost:8080 - you should see GREEN flowing with cycle + tx. A fre
 | [How It Works](How-It-Works) | Enrollment + heartbeat phases, the six checks, state machine |
 | [Verdict Codes](Verdict-Codes) | Every GREEN/RED reason, attack table, contract API |
 | [Demo Guide](Demo-Guide) | Running each live demo end to end |
-| [Testing & CI](Testing-and-CI) | 54-check SelfTest and the CI gates |
+| [Testing & CI](Testing-and-CI) | 56-check SelfTest and the CI gates |
 | [Open Limits](Open-Limits) | What the system does and does not cover |
 
 ## Tech in one line

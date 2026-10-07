@@ -1,6 +1,6 @@
 # Testing & CI
 
-## SelfTest - 54 checks, pure JDK, exit 1 on failure
+## SelfTest - 56 checks, pure JDK, exit 1 on failure
 
 ```powershell
 javac -d out (Get-ChildItem -Recurse java/src/*.java)
@@ -16,6 +16,7 @@ Coverage:
 * Sustained-tamper regression (POLICY stays POLICY across cycles, recovery -> OK)
 * Key pinning: key swap -> `KEY_MISMATCH`, pin present + matching key -> OK, legacy unpinned baseline still boots
 * Witness: 3-line chain verifies, edited line breaks the chain, wrong boss key rejected
+* Dashboard: /api/status witness object serialized (chainOk / lines / lastSeq), null when unset
 * Merkle 10k-leaf build under budget + proof verify/reject
 * ABI layout: selectors, string offsets, seq word, sig offset
 * `SeqStore` roundtrip and genesis default
@@ -28,7 +29,7 @@ Workflow: `.github/workflows/ci.yml`
 |---|---|
 | `javac` full build | compile breakage |
 | `javac --release 17` | accidental Java 18+ APIs |
-| `SelfTest` (54 checks) | verifier/crypto/chain regressions |
+| `SelfTest` (56 checks) | verifier/crypto/chain regressions |
 | `node --check web/app.js` | dashboard JS syntax |
 | `git ls-files --eol` on the 2 hashed files | LF/CRLF baseline portability break |
 | Live smoke: boot -> must reach GREEN | fresh-clone boot regression |
