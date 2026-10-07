@@ -1,6 +1,6 @@
 # Demo Guide
 
-End-to-end steps for running every live demo. All demos are reversible; none need a restart unless noted.
+End-to-end steps for running every live scenario. All scenarios are reversible; none need a restart unless noted.
 
 ## 0. Start the engine
 
@@ -11,7 +11,7 @@ java -cp out integrity.Main
 
 Dashboard: http://localhost:8080. Fresh clone boots **GREEN** immediately.
 
-## 1. Config tamper (the main demo)
+## 1. Config tamper (primary attack)
 
 1. Open `config/agent-config.json`, change `"threshold": 100` to `999`, save.
 2. Next 5s cycle flips **RED** `POLICY_CFG_CHANGED comp=config` (sustained, not one-off).
@@ -43,10 +43,10 @@ cd contract
 npm install
 npx hardhat node --port 8545
 # new terminal
-npm run deploy        # writes ../config/chain.json
+npm run deploy        # writes ../config/chain.json (rpcUrl, contractAddr, from, gas, chainId)
 ```
 
-Restart the engine. Every cycle becomes a real `anchor()` tx: `chainUp=true`, `ledgerRef` = tx hash, chain badge shows UP. History is queryable as `Anchored` events. With the node down, the engine keeps running on `ledger.jsonl` (`chainUp=false`).
+Run the Enroller once while `config/chain.json` exists to pin `chainContract` + `chainId` into the baseline (mismatch refuses chain mode). Restart the engine. Every cycle becomes a real `anchor()` tx: `chainUp=true`, `ledgerRef` = tx hash, chain badge shows UP, and the detail line shows `readback=ok` after the Boss reads the record back from the chain (`CHAIN_MISMATCH` if it ever diverges). History is queryable as `Anchored` events. With the node down, the engine keeps running on `ledger.jsonl` (`chainUp=false`).
 
 ## 5. Key-swap attack (needs one-time pinning)
 
@@ -61,7 +61,7 @@ Restart the engine (boot log shows `KEY PIN: pinned ...`). Now simulate theft:
 2. Start the engine -> **RED** `KEY_MISMATCH comp=key`, detail: "signing key replaced since enrollment".
 3. Restore the original keys -> GREEN.
 
-Re-run `Enroller` to move the pin after an intentional key rotation. A fresh clone ships an unpinned baseline on purpose so it boots GREEN without setup.
+Re-run `Enroller` to move the pin after an intentional key rotation (the same run also pins contract + chainId when `config/chain.json` is present). A fresh clone ships an unpinned baseline on purpose so it boots GREEN without setup.
 
 ## 6. Witness audit panel
 
@@ -71,9 +71,9 @@ The dashboard's **Witness audit** card shows live chain verification of `witness
 * To see the failure state: stop the engine, edit any middle line of `witness.jsonl`, restart -> panel shows **BROKEN** (boot log: `WITNESS chain=BROKEN ... audit trail failed verification`). The agent itself stays GREEN: the witness is the Boss's own trail.
 * Restore the file -> **verified** again.
 
-## Demo insurance
+## Recovery notes
 
-* Show `config/baseline.json` on screen before tampering - that is what "good" is.
+* Keep `config/baseline.json` in view before tampering - that is what "good" is.
 * If anything is stuck RED after a bad edit: `git checkout -- <file>` restores byte-identical bytes -> GREEN next cycle.
 * Re-baseline only after intentional source/config changes:
 

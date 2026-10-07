@@ -2,7 +2,7 @@
 
 **Proof your remote agent hasn't been touched. No trust in the remote machine.**
 
-A verifiable integrity framework for remote agents, built for Technorazz 2026 Track 1.6. Remote agents (AI bots, edge workers, enterprise daemons) run where you can't see them: an attacker with file access can patch the binary, edit `config.json`, or flip an in-memory limit. This engine does not prevent the edit, it **proves it within one 5s interval** (pipeline average ~4ms, worst 24ms, measured over 20 trials) and flags **STALE** if no fresh anchor arrives after 12s.
+A verifiable integrity framework for remote agents: on-chain anchored tamper detection with golden-baseline verification. Remote agents (AI bots, edge workers, enterprise daemons) run where you can't see them: an attacker with file access can patch the binary, edit `config.json`, or flip an in-memory limit. This engine does not prevent the edit, it **proves it within one 5s interval** (pipeline average ~4ms, worst 24ms, measured over 20 trials) and flags **STALE** if no fresh anchor arrives after 12s.
 
 > Chain proves *timeline*. Baseline proves *what good looks like*. You need both: chain alone would accept an honest Checker that anchors a hash of the attacker's edited file; baseline alone cannot prove order. The Verifier demands `H_recomputed == H_chain == H_baseline`.
 
@@ -25,7 +25,7 @@ Open http://localhost:8080 - you should see GREEN flowing with cycle + tx. A fre
 | [How It Works](How-It-Works) | Enrollment + heartbeat phases, the six checks, state machine |
 | [Verdict Codes](Verdict-Codes) | Every GREEN/RED reason, attack table, contract API |
 | [Demo Guide](Demo-Guide) | Running each live demo end to end |
-| [Testing & CI](Testing-and-CI) | 56-check SelfTest and the CI gates |
+| [Testing & CI](Testing-and-CI) | 73-check SelfTest and the CI gates |
 | [Open Limits](Open-Limits) | What the system does and does not cover |
 
 ## Tech in one line

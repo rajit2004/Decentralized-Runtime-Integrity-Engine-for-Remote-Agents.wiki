@@ -1,6 +1,6 @@
 # Testing & CI
 
-## SelfTest - 56 checks, pure JDK, exit 1 on failure
+## SelfTest - 73 checks, pure JDK, exit 1 on failure
 
 ```powershell
 javac -d out (Get-ChildItem -Recurse java/src/*.java)
@@ -12,8 +12,14 @@ Coverage:
 * Keccak-256 vectors + all 4 function selectors (verified against `ethers`)
 * Ed25519 roundtrip, tampered field, wrong `seq`, corrupted signature
 * Raw-bytes `hComb` rule (and that hex-concat is a *different* wrong value)
-* Full attack table: `OK`, `POLICY_BIN/CFG/MEM_CHANGED`, `MEASURE_MISMATCH_BIN/CFG/MEM`, `SIG_FAIL`, `COMB_MISMATCH`, `PREV_HASH_BREAK`, `STALE_REPLAY` (old ts + seq reuse)
+* Full attack table: `OK`, `POLICY_BIN/CFG/MEM_CHANGED`, `MEASURE_MISMATCH_BIN/CFG/MEM`, `SIG_FAIL`, `COMB_MISMATCH`, `PREV_HASH_BREAK`, `STALE_REPLAY` (old ts + seq reuse), `CHAIN_MISMATCH` (readback diverges)
 * Sustained-tamper regression (POLICY stays POLICY across cycles, recovery -> OK)
+* Verifier cursor: advances after linkage, cursor recovery across alternating verdicts
+* Chain receipts: only a mined `0x1` status counts as on-chain success
+* Merkle cached layers: `layers()`/`proofFromLayers()` single build, proofs verify/reject
+* `getLatest` return decode: wrapper offset + flat struct layouts, malformed payload -> null
+* Chain readback: matching record -> OK, divergent record -> `CHAIN_MISMATCH comp=chain`, unavailable -> degrades to no-readback
+* Chain pinning: matching pin accepted, mismatch refused, absent pin stays open (fresh-clone friendly); baseline parses `chainContract` + `chainId`
 * Key pinning: key swap -> `KEY_MISMATCH`, pin present + matching key -> OK, legacy unpinned baseline still boots
 * Witness: 3-line chain verifies, edited line breaks the chain, wrong boss key rejected
 * Dashboard: /api/status witness object serialized (chainOk / lines / lastSeq), null when unset
@@ -29,14 +35,15 @@ Workflow: `.github/workflows/ci.yml`
 |---|---|
 | `javac` full build | compile breakage |
 | `javac --release 17` | accidental Java 18+ APIs |
-| `SelfTest` (56 checks) | verifier/crypto/chain regressions |
+| `SelfTest` (73 checks) | verifier/crypto/chain regressions |
 | `node --check web/app.js` | dashboard JS syntax |
 | `git ls-files --eol` on the 2 hashed files | LF/CRLF baseline portability break |
 | Live smoke: boot -> must reach GREEN | fresh-clone boot regression |
 | Live smoke: tamper -> RED `POLICY_CFG_CHANGED` -> restore -> GREEN | verdict regression |
 | `npx hardhat compile` | Solidity breakage |
+| Chain e2e: hardhat node -> deploy -> Enroller pin -> GREEN + `chainUp` + `readback=ok` -> tamper RED -> restore GREEN -> wrong-contract pin refused | chain path regressions |
 
-The live smoke test runs against a **fresh checkout with auto-generated keys**, which is why the committed baseline ships unpinned: every clone must boot GREEN on its own.
+The live smoke test runs against a **fresh checkout with auto-generated keys**, which is why the committed baseline ships unpinned: every clone must boot GREEN on its own. The chain e2e step then runs the Enroller explicitly, which pins the key + `chainContract` + `chainId` for that workspace before the on-chain assertions.
 
 ## Benchmarks
 

@@ -10,6 +10,9 @@ config/baseline.json saved (Boss trusted store) + genesis anchored
         |
         v
 public key pinned at enrollment -> key swaps fail as KEY_MISMATCH
+        |
+        v
+contract + chainId pinned when config/chain.json exists -> mismatch refuses chain mode
 ```
 
 ## Phase 1 - Heartbeat (every 5s forever)
@@ -27,7 +30,10 @@ Sign(agentId|seq|ts|hBin|hCfg|hMem|hComb|prevHash) with keys/ privateKey
 Anchor to Integrity.sol (owner-only, block.timestamp) / ledger.jsonl FALLBACK
         |
         v
-Boss checks all six verdicts (see below)
+After a mined anchor: eth_call getLatest, stored record must equal the submission
+        |
+        v
+Boss checks the verdict set (see below)
         |
         v
 GREEN (all pass) or RED (reason + expected vs got)
@@ -36,13 +42,14 @@ GREEN (all pass) or RED (reason + expected vs got)
 Dashboard :8080 + console log + witness.jsonl counter-attestation
 ```
 
-## The six checks
+## The verdict checks
 
 The Verifier returns GREEN only if every check passes:
 
 1. **Comb**: `hComb == SHA256(raw32||raw32||raw32)` (raw bytes, never hex-concat).
 2. **Seal**: the full 8-field Ed25519 signature verifies (off-chain; the EVM has no Ed25519).
 3. **Link**: `prevHash` matches the previous cycle's `hComb` (genesis = 64 zeros).
+3b. **Readback** (when anchored on-chain): the record read back from `getLatest` equals the submitted measurement, else `CHAIN_MISMATCH comp=chain`.
 4. **Recompute**: Boss re-measurement equals the reported hash **per component** (catches a lying Checker as `MEASURE_MISMATCH_BIN/CFG/MEM`).
 5. **Baseline**: reported hash equals the golden baseline **per component** (catches an edit as `POLICY_BIN/CFG/MEM_CHANGED`).
 6. **Freshness**: `ts` within 12s (chain `block.timestamp` authoritative when up) and `seq` strictly monotonic (catches replay as `STALE_REPLAY`).
@@ -54,7 +61,7 @@ A swapped signing key is checked before everything else: pin present and disk ke
 ```mermaid
 stateDiagram-v2
     [*] --> GREEN : fresh clone boots
-    GREEN --> RED : POLICY_*_CHANGED / MEASURE_MISMATCH_* / SIG_FAIL / STALE_REPLAY / COMB_MISMATCH / PREV_HASH_BREAK
+    GREEN --> RED : POLICY_*_CHANGED / MEASURE_MISMATCH_* / SIG_FAIL / STALE_REPLAY / COMB_MISMATCH / PREV_HASH_BREAK / CHAIN_MISMATCH
     GREEN --> STALE : no fresh anchor for 12s (watchdog)
     RED --> GREEN : restore bytes / clear memory
     RED --> STALE : heartbeat stalls while RED
@@ -65,5 +72,5 @@ stateDiagram-v2
 
 * Heartbeat interval: **5s** (frozen).
 * STALE after: **12s** without a fresh anchor, enforced by a 1s watchdog even with zero dashboard requests.
-* Worst-case detection: next interval + pipeline = ~5s + ~4ms average (24ms worst, 20 trials).
+* Worst-case detection: next interval + pipeline = ~5s + ~4ms average (24ms worst, 20 trials; on-chain RPC + receipt wait excluded from the pipeline spans, shown as `anchor+verify` in the dashboard).
 * A stalled heartbeat shows `CYCLE_ERR` with the cause first, then `STALE` past the 12s window (no flicker between the two).

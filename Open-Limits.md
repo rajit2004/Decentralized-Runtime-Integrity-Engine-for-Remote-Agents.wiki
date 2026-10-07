@@ -10,19 +10,21 @@ What the software layer does close:
 
 * **Key swaps** - `KEY_MISMATCH`, enforced by the public key pinned into `baseline.json` at enrollment.
 * **Forgeable history** - boss-signed, hash-chained `witness.jsonl` that a stolen agent key cannot rewrite.
+* **Redirected chain file** - the baseline pins `chainContract` + `chainId` at enrollment; any mismatch refuses chain mode (ledger fallback + boot log).
+* **Chain lies** - after each mined anchor the record is read back from the chain (`CHAIN_MISMATCH` on divergence; the check is skipped gracefully when the RPC read fails).
 
-A compromised Checker can sign false hashes with a stolen key; TPM/TEE is the path to closing that. In split deployments, keep the witness key on the Boss host only. This single-box demo keeps both keys on the same machine.
+A compromised Checker can sign false hashes with a stolen key; TPM/TEE is the path to closing that. In split deployments, keep the witness key on the Boss host only. This single-box deployment keeps both keys on the same machine.
 
-## Demo simplifications
+## Simplifications
 
-* **Boss file re-read** works because the demo runs on a single machine; a remote verifier would use only the signed measurement, baseline, and chain.
+* **Boss file re-read** works because this runs on a single machine; a remote verifier would use only the signed measurement, baseline, and chain.
 * **Memory hashing** covers `AgentState{mode,limit,version}` (a whitelist), not the full heap, which never stabilizes across runs.
 * **`ledger.jsonl`** is a tamper-evident fallback; the chain event log is authoritative.
 
-## Stack and demo scope
+## Stack and scope
 
 * **JDK-only** (`javac`/`java`, no Maven/Spring/Gradle/Javalin/web3j wrapper required).
-* **Binary tamper** is secondary on Windows (locked JAR / classes directory); the config edit and memory endpoint are the live attack demos.
+* **Binary tamper** is secondary on Windows (locked JAR / classes directory); the config edit and memory endpoint are the live attack paths.
 * **File reads** retry for 200ms; a missing file counts as tamper.
 
 ## Stretch goals

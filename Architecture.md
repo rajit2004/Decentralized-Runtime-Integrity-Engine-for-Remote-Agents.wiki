@@ -16,7 +16,7 @@ flowchart LR
   end
 
   subgraph BOSS["Boss / Verifier (trusted)"]
-    RE["re-measure (demo)"] --> V["Verifier - 6 checks<br/>comb / seal / link /<br/>recompute / baseline / freshness"]
+     RE["re-measure (single host)"] --> V["Verifier - 6 checks<br/>comb / seal / link /<br/>recompute / baseline / freshness"]
     BASE[("baseline.json<br/>golden, enrolled Phase 0")] --> V
   end
 
@@ -34,10 +34,10 @@ flowchart LR
 |---|---|---|
 | **Measurer** | 3 SHA-256 fingerprints + deterministic memory canonicalization | `measure/Measurer.java` |
 | **Signer** | Ed25519 wax seal over the 8-field payload | `sign/Signer.java` |
-| **Chain anchor** | Real `anchor()` tx every cycle, raw JSON-RPC (HTTP/1.1), Keccak + manual ABI in pure JDK | `chain/ChainAnchor.java`, `chain/Keccak.java`, `chain/Abi.java` |
+| **Chain anchor** | Real `anchor()` tx every cycle + `getLatest` readback (`CHAIN_MISMATCH` on divergence), raw JSON-RPC (HTTP/1.1), Keccak + manual ABI in pure JDK | `chain/ChainAnchor.java`, `chain/Keccak.java`, `chain/Abi.java` |
 | **Verifier** | 6 independent checks, per-component blame | `verify/Verifier.java` |
 | **Witness** | Boss counter-attestation: own key, hash-chained `witness.jsonl` | `witness/Witness.java` |
-| **Baseline** | Golden `hComb` from Phase 0 enrollment, never overwritten from chain | `config/baseline.json` |
+| **Baseline** | Golden `hComb` from Phase 0 enrollment, never overwritten from chain; pins the public key and (when `config/chain.json` exists) `chainContract` + `chainId` | `config/baseline.json` |
 | **Dashboard** | Status light + attack buttons + witness panel, JDK `HttpServer` | `ui/Dashboard.java`, `web/` |
 | **Contract** | Diary: `enroll` once, `anchor` per cycle, history in events | `contract/contracts/Integrity.sol` |
 
@@ -51,4 +51,4 @@ flowchart LR
 
 * The **agent machine is untrusted**: it measures and signs, it never decides what is good.
 * The **Boss stores truth**: `baseline.json` (golden hashes + pinned public key) and the witness key live outside the writable agent area.
-* The **chain orders truth**: `Anchored` events give history and `block.timestamp` gives freshness. `ledger.jsonl` is a tamper-evident file fallback so the demo survives node death.
+* The **chain orders truth**: `Anchored` events give history and `block.timestamp` gives freshness. `ledger.jsonl` is a tamper-evident file fallback so the engine survives node death.
