@@ -1,6 +1,6 @@
 # Testing & CI
 
-## SelfTest - 73 checks, pure JDK, exit 1 on failure
+## SelfTest - 86 checks, pure JDK, exit 1 on failure
 
 ```powershell
 javac -d out (Get-ChildItem -Recurse java/src/*.java)
@@ -26,6 +26,10 @@ Coverage:
 * Merkle 10k-leaf build under budget + proof verify/reject
 * ABI layout: selectors, string offsets, seq word, sig offset
 * `SeqStore` roundtrip and genesis default
+* Status fields: `chainPinned` + `lastReadback` serialized in `/api/status`; `/metrics` emits Prometheus text (state, readback, seq, chain, batch, witness)
+* Env config: `PORT` parses (and rejects garbage), `RPC_URL` takes precedence over `config/chain.json`
+* Rotation: witness 50k-line rotation (archive + signed carry line, chain verifies across files), ledger rotation to a fresh active file
+* Raw tx signing: hardhat account0 address vector, EIP-155 unsigned RLP hashes to the official vector, ethers-cross-checked ecrecover vector, sign roundtrip (low-S, EIP-155 v, recovers own address), RLP golden values
 
 ## CI - every push and PR
 
@@ -35,7 +39,8 @@ Workflow: `.github/workflows/ci.yml`
 |---|---|
 | `javac` full build | compile breakage |
 | `javac --release 17` | accidental Java 18+ APIs |
-| `SelfTest` (73 checks) | verifier/crypto/chain regressions |
+| `SelfTest` (86 checks) | verifier/crypto/chain regressions |
+| Counts + text hygiene gate | badge/heading/table drift, stray em dashes, off-topic keywords |
 | `node --check web/app.js` | dashboard JS syntax |
 | `git ls-files --eol` on the 2 hashed files | LF/CRLF baseline portability break |
 | Live smoke: boot -> must reach GREEN | fresh-clone boot regression |

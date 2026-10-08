@@ -12,6 +12,7 @@ What the software layer does close:
 * **Forgeable history** - boss-signed, hash-chained `witness.jsonl` that a stolen agent key cannot rewrite.
 * **Redirected chain file** - the baseline pins `chainContract` + `chainId` at enrollment; any mismatch refuses chain mode (ledger fallback + boot log).
 * **Chain lies** - after each mined anchor the record is read back from the chain (`CHAIN_MISMATCH` on divergence; the check is skipped gracefully when the RPC read fails).
+* **Ops visibility** - `/metrics` (Prometheus text) and `/api/status` (including `chainPinned`, `lastReadback`, `batchRoot`) on the localhost dashboard.
 
 A compromised Checker can sign false hashes with a stolen key; TPM/TEE is the path to closing that. In split deployments, keep the witness key on the Boss host only. This single-box deployment keeps both keys on the same machine.
 
@@ -19,7 +20,7 @@ A compromised Checker can sign false hashes with a stolen key; TPM/TEE is the pa
 
 * **Boss file re-read** works because this runs on a single machine; a remote verifier would use only the signed measurement, baseline, and chain.
 * **Memory hashing** covers `AgentState{mode,limit,version}` (a whitelist), not the full heap, which never stabilizes across runs.
-* **`ledger.jsonl`** is a tamper-evident fallback; the chain event log is authoritative.
+* **`ledger.jsonl`** is a tamper-evident fallback (both it and `witness.jsonl` rotate to timestamped archives past 50k lines); the chain event log is authoritative.
 
 ## Stack and scope
 
@@ -29,7 +30,7 @@ A compromised Checker can sign false hashes with a stolen key; TPM/TEE is the pa
 
 ## Stretch goals
 
-Split the Checker and Boss onto separate hosts, hold keys in a TPM/HSM, keep the baseline and public key in a Boss-controlled vault, anchor to a real L2 or permissioned chain, add Prometheus metrics, and adopt full TPM/TEE attestation.
+Split the Checker and Boss onto separate hosts, hold keys in a TPM/HSM, keep the baseline and public key in a Boss-controlled vault, anchor to a real L2 or permissioned chain, and adopt full TPM/TEE attestation.
 
 ## Full threat model
 

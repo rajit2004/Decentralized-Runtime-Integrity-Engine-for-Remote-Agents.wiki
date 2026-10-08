@@ -25,9 +25,9 @@ Open http://localhost:8080 - you should see GREEN flowing with cycle + tx. A fre
 | [How It Works](How-It-Works) | Enrollment + heartbeat phases, the six checks, state machine |
 | [Verdict Codes](Verdict-Codes) | Every GREEN/RED reason, attack table, contract API |
 | [Demo Guide](Demo-Guide) | Running each live demo end to end |
-| [Testing & CI](Testing-and-CI) | 73-check SelfTest and the CI gates |
+| [Testing & CI](Testing-and-CI) | 86-check SelfTest and the CI gates |
 | [Open Limits](Open-Limits) | What the system does and does not cover |
 
 ## Tech in one line
 
-Pure JDK Java 17+ (no Maven/Gradle), Ed25519 + SHA-256, Solidity `Integrity.sol` on a Hardhat local node, JDK `HttpServer` dashboard. 19 Java files, one job each.
+Pure JDK Java 17+ (no Maven/Gradle), Ed25519 + SHA-256, Solidity `Integrity.sol` on a Hardhat local node, JDK `HttpServer` dashboard. 21 Java files, one job each.

@@ -34,11 +34,11 @@ flowchart LR
 |---|---|---|
 | **Measurer** | 3 SHA-256 fingerprints + deterministic memory canonicalization | `measure/Measurer.java` |
 | **Signer** | Ed25519 wax seal over the 8-field payload | `sign/Signer.java` |
-| **Chain anchor** | Real `anchor()` tx every cycle + `getLatest` readback (`CHAIN_MISMATCH` on divergence), raw JSON-RPC (HTTP/1.1), Keccak + manual ABI in pure JDK | `chain/ChainAnchor.java`, `chain/Keccak.java`, `chain/Abi.java` |
+| **Chain anchor** | Real `anchor()` tx every cycle + `getLatest` readback (`CHAIN_MISMATCH` on divergence), locally signed EIP-155 raw tx (pure-JDK secp256k1 + RLP submitted via `eth_sendRawTransaction`, falls back to `eth_sendTransaction`), raw JSON-RPC (HTTP/1.1), Keccak + manual ABI | `chain/ChainAnchor.java`, `chain/Secp256k1.java`, `chain/Rlp.java`, `chain/Keccak.java`, `chain/Abi.java` |
 | **Verifier** | 6 independent checks, per-component blame | `verify/Verifier.java` |
-| **Witness** | Boss counter-attestation: own key, hash-chained `witness.jsonl` | `witness/Witness.java` |
+| **Witness** | Boss counter-attestation: own key, hash-chained `witness.jsonl` (rotates to a timestamped archive past 50k lines; a signed carry line keeps the chain verifiable across files) | `witness/Witness.java` |
 | **Baseline** | Golden `hComb` from Phase 0 enrollment, never overwritten from chain; pins the public key and (when `config/chain.json` exists) `chainContract` + `chainId` | `config/baseline.json` |
-| **Dashboard** | Status light + attack buttons + witness panel, JDK `HttpServer` | `ui/Dashboard.java`, `web/` |
+| **Dashboard** | Status light + attack buttons + witness panel + `/metrics` (Prometheus text), `PORT` / `RPC_URL` env overrides, JDK `HttpServer` | `ui/Dashboard.java`, `web/` |
 | **Contract** | Diary: `enroll` once, `anchor` per cycle, history in events | `contract/contracts/Integrity.sol` |
 
 ## Why baseline AND chain
@@ -51,4 +51,4 @@ flowchart LR
 
 * The **agent machine is untrusted**: it measures and signs, it never decides what is good.
 * The **Boss stores truth**: `baseline.json` (golden hashes + pinned public key) and the witness key live outside the writable agent area.
-* The **chain orders truth**: `Anchored` events give history and `block.timestamp` gives freshness. `ledger.jsonl` is a tamper-evident file fallback so the engine survives node death.
+* The **chain orders truth**: `Anchored` events give history and `block.timestamp` gives freshness. `ledger.jsonl` is a tamper-evident file fallback so the engine survives node death; it and the witness file rotate to timestamped archives past 50k lines.

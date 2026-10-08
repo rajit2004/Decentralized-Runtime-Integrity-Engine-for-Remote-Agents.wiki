@@ -27,7 +27,7 @@ H_bin, H_cfg, H_mem -> H_comb = SHA256(raw32 || raw32 || raw32)
 Sign(agentId|seq|ts|hBin|hCfg|hMem|hComb|prevHash) with keys/ privateKey
         |
         v
-Anchor to Integrity.sol (owner-only, block.timestamp) / ledger.jsonl FALLBACK
+Anchor to Integrity.sol (locally signed EIP-155 raw tx, owner-only) / ledger.jsonl FALLBACK
         |
         v
 After a mined anchor: eth_call getLatest, stored record must equal the submission
@@ -39,8 +39,10 @@ Boss checks the verdict set (see below)
 GREEN (all pass) or RED (reason + expected vs got)
         |
         v
-Dashboard :8080 + console log + witness.jsonl counter-attestation
+Dashboard (PORT env, default 8080) + /metrics + console log + witness.jsonl counter-attestation
 ```
+
+Every 12 cycles the heartbeat closes a Merkle batch window over the recent window: the root appears in `/api/status` (`batchRoot`) and the console prints `BATCH window=12 root=... proofs=... build=...us`, showing proof generation running continuously at scale. (The contract stores single-cycle hashes; the batch root is attested off-chain through the frozen `prevHash` linkage.)
 
 ## The verdict checks
 
@@ -74,3 +76,4 @@ stateDiagram-v2
 * STALE after: **12s** without a fresh anchor, enforced by a 1s watchdog even with zero dashboard requests.
 * Worst-case detection: next interval + pipeline = ~5s + ~4ms average (24ms worst, 20 trials; on-chain RPC + receipt wait excluded from the pipeline spans, shown as `anchor+verify` in the dashboard).
 * A stalled heartbeat shows `CYCLE_ERR` with the cause first, then `STALE` past the 12s window (no flicker between the two).
+* Receipt polling is fast-first: 10 x 50ms, then 3 x 200ms (worst ~1.1s) before a cycle reports the tx as pending.
